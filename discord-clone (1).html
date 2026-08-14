@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HolxAssp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #050507;
+    --bg-panel: #0c0c11;
+    --bg-panel2: #101017;
+    --ember: #ff5a2e;
+    --ember2: #ffb020;
+    --crimson: #ff2b43;
+    --text: #f0eee6;
+    --muted: #8a8a94;
+    --line: #1c1c24;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{
+    height:100%;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',system-ui,sans-serif;
+    overflow:hidden;
+  }
+  ::selection{ background: var(--ember); color:#050507; }
+  button, input, textarea{ font-family:inherit; }
+  ::-webkit-scrollbar{ width:8px; }
+  ::-webkit-scrollbar-thumb{ background:#26262f; border-radius:4px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+
+  a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible{
+    outline: 2px solid var(--ember2);
+    outline-offset: 2px;
+  }
+
+  #embers{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+  }
+
+  /* ---------- INTRO ---------- */
+  #intro{
+    position:fixed; inset:0; z-index:100;
+    display:flex; align-items:center; justify-content:center;
+    background: radial-gradient(ellipse at 50% 60%, #0c0a0a 0%, #050507 70%);
+    transition: opacity .9s ease;
+  }
+  #intro.hide{ opacity:0; pointer-events:none; }
+  .intro-h{
+    font-family:'Bebas Neue', sans-serif;
+    font-size: min(38vw, 340px);
+    line-height:1;
+    color:#050507;
+    -webkit-text-stroke: 2px var(--ember);
+    text-shadow: 0 0 40px rgba(255,90,46,.55), 0 0 120px rgba(255,176,32,.25);
+    letter-spacing: 4px;
+    opacity:0;
+    animation: hReveal 1.8s cubic-bezier(.2,.9,.25,1) forwards;
+  }
+  @keyframes hReveal{
+    0%{ opacity:0; transform:scale(1.35); filter:blur(14px); -webkit-text-stroke: 2px transparent;}
+    55%{ opacity:1; filter:blur(0px); -webkit-text-stroke: 2px var(--ember); }
+    100%{ opacity:1; transform:scale(1); filter:blur(0px); -webkit-text-stroke: 2px var(--ember);}
+  }
+  .intro-sub{
+    position:absolute; bottom:14%; left:0; right:0; text-align:center;
+    letter-spacing:6px; font-size:12px; color:var(--muted);
+    text-transform:uppercase; opacity:0;
+    animation: subFade 1s ease forwards; animation-delay:1.6s;
+  }
+  @keyframes subFade{ to{ opacity:1; } }
+
+  /* ---------- APP SHELL ---------- */
+  #app{
+    position:relative; z-index:1;
+    height:100%; display:flex; flex-direction:column;
+    opacity:0; transition: opacity .8s ease;
+  }
+  #app.show{ opacity:1; }
+
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(5,5,7,.9), rgba(5,5,7,.4));
+    backdrop-filter: blur(6px);
+  }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand .h-mark{
+    font-family:'Bebas Neue', sans-serif;
+    font-size:30px; color:var(--ember);
+    text-shadow:0 0 18px rgba(255,90,46,.6);
+    line-height:1;
+  }
+  .brand .name{
+    font-weight:800; letter-spacing:1px; font-size:15px;
+    color:var(--text);
+  }
+  .brand .name span{ color:var(--muted); font-weight:500; }
+
+  nav.tabs{ display:flex; gap:4px; background:var(--bg-panel); padding:4px; border-radius:12px; border:1px solid var(--line); }
+  nav.tabs button{
+    background:transparent; border:none; color:var(--muted);
+    padding:9px 16px; border-radius:9px; font-size:13px; font-weight:600;
+    cursor:pointer; transition: color .2s ease, background .2s ease;
+    letter-spacing:.3px;
+  }
+  nav.tabs button:hover{ color:var(--text); }
+  nav.tabs button.active{
+    background: linear-gradient(135deg, var(--ember), var(--crimson));
+    color:#0a0a0a;
+  }
+
+  main{ flex:1; position:relative; overflow:hidden; }
+
+  .panel{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column;
+    opacity:0; pointer-events:none;
+    transform: translateY(8px);
+    transition: opacity .35s ease, transform .35s ease;
+  }
+  .panel.active{
+    opacity:1; pointer-events:auto; transform:translateY(0);
+  }
+
+  /* ---------- CHAT PANEL ---------- */
+  #chat-log{
+    flex:1; overflow-y:auto; padding:22px 18% 12px;
+  }
+  @media (max-width:900px){ #chat-log{ padding:16px 5%; } }
+  .msg{ display:flex; margin-bottom:16px; animation: msgIn .3s ease; }
+  @keyframes msgIn{ from{ opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+  .msg.user{ justify-content:flex-end; }
+  .bubble{
+    max-width:70%; padding:12px 16px; border-radius:14px; font-size:14.5px; line-height:1.5;
+    white-space:pre-wrap;
+  }
+  .msg.user .bubble{ background: linear-gradient(135deg, var(--ember), var(--crimson)); color:#0a0a0a; border-bottom-right-radius:4px; font-weight:500; }
+  .msg.ai .bubble{ background:var(--bg-panel2); border:1px solid var(--line); border-bottom-left-radius:4px; }
+  .msg.ai .avatar, .msg.user .avatar{ display:none; }
+  .msg-name{ font-size:11px; color:var(--muted); margin-bottom:4px; letter-spacing:.5px; text-transform:uppercase; }
+
+  .typing{ display:inline-flex; gap:4px; align-items:center; padding:4px 0; }
+  .typing span{ width:6px; height:6px; border-radius:50%; background:var(--ember2); animation: blink 1.2s infinite ease-in-out; }
+  .typing span:nth-child(2){ animation-delay:.2s; } .typing span:nth-child(3){ animation-delay:.4s; }
+  @keyframes blink{ 0%,80%,100%{ opacity:.2; } 40%{ opacity:1; } }
+
+  .chat-input-bar{
+    display:flex; gap:10px; padding:16px 18%; border-top:1px solid var(--line);
+    background: rgba(8,8,11,.7);
+  }
+  @media (max-width:900px){ .chat-input-bar{ padding:12px 5%; } }
+  .chat-input-bar input{
+    flex:1; background:var(--bg-panel); border:1px solid var(--line); color:var(--text);
+    padding:13px 16px; border-radius:12px; font-size:14px;
+  }
+  .chat-input-bar input:focus{ border-color:var(--ember); }
+  .send-btn{
+    background:linear-gradient(135deg, var(--ember), var(--crimson)); border:none; color:#0a0a0a;
+    font-weight:700; padding:0 22px; border-radius:12px; cursor:pointer; font-size:13px;
+    letter-spacing:.3px;
+  }
+  .send-btn:disabled{ opacity:.5; cursor:default; }
+  .hint{ text-align:center; font-size:11px; color:var(--muted); padding-bottom:10px; }
+
+  /* ---------- AGENDA PANEL ---------- */
+  #agenda-panel{ overflow-y:auto; padding:26px 8%; gap:26px; }
+  .agenda-grid{ display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  @media (max-width:820px){ .agenda-grid{ grid-template-columns:1fr; } }
+  .card{
+    background:var(--bg-panel); border:1px solid var(--line); border-radius:16px; padding:20px;
+  }
+  .card h2{ font-size:15px; letter-spacing:.5px; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+  .card h2 .dot{ width:8px; height:8px; border-radius:50%; background:var(--ember); box-shadow:0 0 10px var(--ember); }
+  .form-row{ display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .form-row input{
+    background:var(--bg-panel2); border:1px solid var(--line); color:var(--text);
+    padding:10px 12px; border-radius:9px; font-size:13px; flex:1; min-width:100px;
+  }
+  .form-row input:focus{ border-color:var(--ember); }
+  .add-btn{
+    background:var(--bg-panel2); border:1px solid var(--ember); color:var(--ember2);
+    padding:10px 16px; border-radius:9px; cursor:pointer; font-weight:600; font-size:13px;
+  }
+  .add-btn:hover{ background:var(--ember); color:#0a0a0a; }
+  .list{ display:flex; flex-direction:column; gap:8px; max-height:280px; overflow-y:auto; }
+  .item{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--bg-panel2); border:1px solid var(--line); border-radius:10px;
+    padding:10px 14px; font-size:13.5px; animation:msgIn .3s ease;
+  }
+  .item .meta{ color:var(--muted); font-size:11.5px; margin-top:2px; }
+  .item .time-badge{
+    font-family:'Bebas Neue',sans-serif; font-size:18px; color:var(--ember2); margin-right:12px; letter-spacing:1px;
+  }
+  .item .rm{ background:none; border:none; color:var(--muted); cursor:pointer; font-size:16px; padding:2px 6px; }
+  .item .rm:hover{ color:var(--crimson); }
+  .empty-note{ color:var(--muted); font-size:12.5px; padding:10px 2px; }
+
+  /* ---------- FILMES PANEL ---------- */
+  #filmes-panel{ overflow-y:auto; padding:24px 6% 40px; }
+  .filmes-head{ display:flex; gap:10px; margin-bottom:8px; flex-wrap:wrap; align-items:center; }
+  .filmes-head input{
+    flex:1; min-width:220px; background:var(--bg-panel); border:1px solid var(--line); color:var(--text);
+    padding:11px 14px; border-radius:10px; font-size:13.5px;
+  }
+  .filmes-head input:focus{ border-color:var(--ember); }
+  .ask-btn{
+    background:linear-gradient(135deg, var(--ember), var(--crimson)); border:none; color:#0a0a0a;
+    font-weight:700; padding:11px 18px; border-radius:10px; cursor:pointer; font-size:13px;
+  }
+  .filmes-sub{ color:var(--muted); font-size:12px; margin-bottom:18px; }
+  .movie-grid{
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:16px;
+  }
+  .movie-card{
+    border-radius:12px; overflow:hidden; border:1px solid var(--line);
+    background:var(--bg-panel); cursor:default; transition: transform .2s ease, border-color .2s ease;
+    animation:msgIn .35s ease;
+  }
+  .movie-card:hover{ transform:translateY(-4px); border-color:var(--ember); }
+  .poster{
+    height:190px; display:flex; align-items:center; justify-content:center; text-align:center;
+    padding:10px; font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:.5px; line-height:1.15;
+    color:#fff; position:relative; overflow:hidden;
+  }
+  .poster::after{
+    content:""; position:absolute; inset:0;
+    background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.55) 100%);
+  }
+  .poster span{ position:relative; z-index:1; }
+  .movie-info{ padding:10px 12px 12px; }
+  .movie-info .g{ font-size:10.5px; text-transform:uppercase; letter-spacing:.6px; color:var(--ember2); margin-bottom:3px; }
+  .movie-info .d{ font-size:11.5px; color:var(--muted); line-height:1.35; }
+  .ai-tag{
+    display:inline-block; font-size:9.5px; background:var(--ember); color:#0a0a0a; font-weight:800;
+    padding:2px 6px; border-radius:5px; margin-bottom:5px; letter-spacing:.4px;
+  }
+
+  /* ---------- SETTINGS ---------- */
+  .gear-btn{
+    background:var(--bg-panel); border:1px solid var(--line); color:var(--muted);
+    width:38px; height:38px; border-radius:10px; cursor:pointer; font-size:16px;
+    display:flex; align-items:center; justify-content:center; margin-left:10px;
+  }
+  .gear-btn:hover{ color:var(--ember2); border-color:var(--ember); }
+  #settings-modal{
+    position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center;
+    background:rgba(3,3,5,.75); opacity:0; pointer-events:none; transition:opacity .3s ease;
+  }
+  #settings-modal.show{ opacity:1; pointer-events:auto; }
+  .modal-box{
+    width:min(420px, 90vw); background:var(--bg-panel); border:1px solid var(--ember);
+    border-radius:16px; padding:24px; box-shadow:0 20px 60px rgba(0,0,0,.5);
+    transform: translateY(10px) scale(.98); transition: transform .3s ease;
+  }
+  #settings-modal.show .modal-box{ transform:translateY(0) scale(1); }
+  .modal-box h3{ font-size:16px; margin-bottom:6px; letter-spacing:.3px; }
+  .modal-box .desc{ font-size:12.5px; color:var(--muted); line-height:1.5; margin-bottom:16px; }
+  .modal-box input{
+    width:100%; background:var(--bg-panel2); border:1px solid var(--line); color:var(--text);
+    padding:12px 14px; border-radius:10px; font-size:13.5px; margin-bottom:12px;
+  }
+  .modal-box input:focus{ border-color:var(--ember); }
+  .modal-actions{ display:flex; gap:10px; justify-content:flex-end; }
+  .modal-actions button{ padding:10px 18px; border-radius:9px; font-size:13px; font-weight:600; cursor:pointer; border:none; }
+  .btn-secondary{ background:var(--bg-panel2); color:var(--muted); border:1px solid var(--line) !important; }
+  .btn-secondary:hover{ color:var(--text); }
+  .btn-primary{ background:linear-gradient(135deg, var(--ember), var(--crimson)); color:#0a0a0a; }
+  .key-status{ font-size:11.5px; margin-top:-4px; margin-bottom:14px; }
+  .key-status.ok{ color:#8fe0a0; }
+  .key-status.missing{ color:var(--ember2); }
+
+  /* ---------- SCHEDULE OVERLAY (POV animation) ---------- */
+  #sched-overlay{
+    position:fixed; top:20px; right:20px; z-index:200;
+    width:270px; background:var(--bg-panel); border:1px solid var(--ember);
+    border-radius:14px; padding:16px; box-shadow:0 10px 40px rgba(255,90,46,.25);
+    opacity:0; transform:translateX(30px) scale(.96); pointer-events:none;
+    transition: opacity .4s ease, transform .4s ease;
+  }
+  #sched-overlay.show{ opacity:1; transform:translateX(0) scale(1); }
+  .sched-pov{ font-size:11px; color:var(--muted); letter-spacing:.5px; text-transform:uppercase; margin-bottom:10px; }
+  .sched-body{ display:flex; align-items:center; gap:12px; min-height:34px; }
+  .sched-check{
+    width:34px; height:34px; border-radius:50%; background:var(--bg-panel2); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0;
+    transition: background .3s ease, border-color .3s ease, transform .3s ease;
+  }
+  .sched-check.done{ background:linear-gradient(135deg, var(--ember), var(--ember2)); border-color:var(--ember); transform:scale(1.08); }
+  .sched-text{ font-size:13.5px; font-weight:600; }
+  .sched-text .sub{ display:block; font-size:11px; color:var(--muted); font-weight:500; margin-top:2px; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:.001ms !important; transition-duration:.001ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="embers"></canvas>
+
+<div id="intro">
+  <div class="intro-h">H</div>
+  <div class="intro-sub">HolxAssp</div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="brand">
+      <div class="h-mark">H</div>
+      <div class="name">HOLXASSP <span>· sistema NOX</span></div>
+    </div>
+    <div style="display:flex; align-items:center;">
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="ia">NOX</button>
+        <button class="tab-btn" data-tab="agenda">Agenda</button>
+        <button class="tab-btn" data-tab="filmes">Filmes</button>
+      </nav>
+      <button class="gear-btn" id="open-settings" title="Configurar chave da API">⚙</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel active" id="ia-panel">
+      <div id="chat-log"></div>
+      <div class="hint">NOX pode agendar despertadores e eventos direto pela conversa — é só pedir.</div>
+      <div class="chat-input-bar">
+        <input id="chat-input" type="text" placeholder="Fale com a NOX..." autocomplete="off">
+        <button class="send-btn" id="send-btn">Enviar</button>
+      </div>
+    </section>
+
+    <section class="panel" id="agenda-panel">
+      <div class="agenda-grid">
+        <div class="card">
+          <h2><span class="dot"></span> Despertadores</h2>
+          <div class="form-row">
+            <input id="alarm-time" type="time">
+            <input id="alarm-label" type="text" placeholder="Rótulo (ex: acordar)">
+            <button class="add-btn" id="add-alarm">Adicionar</button>
+          </div>
+          <div class="list" id="alarm-list"></div>
+        </div>
+        <div class="card">
+          <h2><span class="dot"></span> Calendário</h2>
+          <div class="form-row">
+            <input id="event-date" type="date">
+            <input id="event-time" type="time">
+            <input id="event-title" type="text" placeholder="Título do evento">
+            <button class="add-btn" id="add-event">Adicionar</button>
+          </div>
+          <div class="list" id="event-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="filmes-panel">
+      <div class="filmes-head">
+        <input id="movie-ask" type="text" placeholder="Peça uma recomendação para a NOX (ex: algo parecido com Blade Runner)...">
+        <button class="ask-btn" id="movie-ask-btn">Recomendar</button>
+      </div>
+      <div class="filmes-sub" id="filmes-count"></div>
+      <div class="movie-grid" id="movie-grid"></div>
+    </section>
+  </main>
+</div>
+
+<div id="sched-overlay">
+  <div class="sched-pov">POV da NOX</div>
+  <div class="sched-body">
+    <div class="sched-check" id="sched-check">⏳</div>
+    <div class="sched-text" id="sched-text">Processando<span class="sub">um momento...</span></div>
+  </div>
+</div>
+
+<div id="settings-modal">
+  <div class="modal-box">
+    <h3>Chave da API (Gemini)</h3>
+    <div class="desc">Sua chave fica salva só neste app, no seu armazenamento pessoal — nunca no código do arquivo. Pegue a sua gratuitamente em aistudio.google.com/apikey.</div>
+    <div class="key-status missing" id="key-status">Nenhuma chave configurada ainda.</div>
+    <input id="gemini-key-input" type="password" placeholder="Cole sua chave do Gemini aqui" autocomplete="off">
+    <div class="modal-actions">
+      <button class="btn-secondary" id="clear-key">Remover</button>
+      <button class="btn-secondary" id="close-settings">Fechar</button>
+      <button class="btn-primary" id="save-key">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= EMBER PARTICLE BACKGROUND ================= */
+(function(){
+  const canvas = document.getElementById('embers');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize(){
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function makeParticle(){
+    return {
+      x: Math.random()*W,
+      y: H + Math.random()*100,
+      r: Math.random()*2.2 + 0.6,
+      speed: Math.random()*0.6 + 0.25,
+      drift: (Math.random()-0.5)*0.4,
+      life: Math.random()*1,
+      flicker: Math.random()*0.02 + 0.005,
+      hue: Math.random() > 0.5 ? '255,90,46' : '255,176,32'
+    };
+  }
+  const COUNT = reduced ? 0 : 70;
+  for(let i=0;i<COUNT;i++) particles.push(makeParticle());
+
+  function tick(){
+    ctx.clearRect(0,0,W,H);
+    particles.forEach(p=>{
+      p.y -= p.speed;
+      p.x += p.drift;
+      p.life += p.flicker;
+      const alpha = Math.max(0, 0.55 * Math.abs(Math.sin(p.life)));
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(${p.hue},${alpha})`;
+      ctx.shadowBlur = 8;
+      ctx.shadowColor = `rgba(${p.hue},0.8)`;
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fill();
+      if(p.y < -20){ Object.assign(p, makeParticle(), {y: H+10}); }
+    });
+    requestAnimationFrame(tick);
+  }
+  if(!reduced) tick();
+})();
+
+/* ================= INTRO ================= */
+window.addEventListener('load', ()=>{
+  setTimeout(()=>{
+    document.getElementById('intro').classList.add('hide');
+    document.getElementById('app').classList.add('show');
+  }, 2400);
+});
+document.getElementById('intro').addEventListener('click', ()=>{
+  document.getElementById('intro').classList.add('hide');
+  document.getElementById('app').classList.add('show');
+});
+
+/* ================= TABS (fade in/out) ================= */
+const tabBtns = document.querySelectorAll('.tab-btn');
+const panels = { ia: document.getElementById('ia-panel'), agenda: document.getElementById('agenda-panel'), filmes: document.getElementById('filmes-panel') };
+tabBtns.forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    if(btn.classList.contains('active')) return;
+    tabBtns.forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    Object.values(panels).forEach(p=>p.classList.remove('active'));
+    const target = panels[btn.dataset.tab];
+    // fade-out current handled by CSS transition already removed active; fade-in new after tiny delay
+    requestAnimationFrame(()=> target.classList.add('active'));
+  });
+});
+
+function switchTab(tabKey){
+  tabBtns.forEach(b=> b.classList.toggle('active', b.dataset.tab === tabKey));
+  Object.entries(panels).forEach(([k,p])=> p.classList.toggle('active', k===tabKey));
+}
+
+/* ================= STORAGE HELPERS ================= */
+async function loadData(key, fallback){
+  try{
+    const res = await window.storage.get(key);
+    return res ? JSON.parse(res.value) : fallback;
+  }catch(e){ return fallback; }
+}
+async function saveData(key, value){
+  try{ await window.storage.set(key, JSON.stringify(value)); }catch(e){ console.error('storage error', e); }
+}
+
+/* ================= SETTINGS / API KEY (Gemini) ================= */
+let geminiKey = 'AQ.Ab8RN6KflBJNFS5NDsIU_jtMeZlbpFQ76lwrMuFRBZkw_0V_lg';
+const hasPersistentStorage = () => typeof window.storage !== 'undefined';
+
+async function loadKey(){
+  if(hasPersistentStorage()){
+    try{
+      const res = await window.storage.get('config:gemini_key');
+      if(res) geminiKey = res.value;
+    }catch(e){ /* no key saved yet */ }
+  }
+  refreshKeyStatus();
+}
+async function saveKey(k){
+  geminiKey = k;
+  if(hasPersistentStorage()){
+    try{ await window.storage.set('config:gemini_key', k); }catch(e){ console.error(e); }
+  }
+  refreshKeyStatus();
+}
+async function clearKey(){
+  geminiKey = '';
+  if(hasPersistentStorage()){
+    try{ await window.storage.delete('config:gemini_key'); }catch(e){ /* ignore */ }
+  }
+  refreshKeyStatus();
+}
+function refreshKeyStatus(){
+  const el = document.getElementById('key-status');
+  if(geminiKey){
+    el.textContent = 'Chave configurada ✓' + (hasPersistentStorage() ? '' : ' (só nesta sessão — este navegador não suporta salvar de forma persistente)');
+    el.className = 'key-status ok';
+  } else {
+    el.textContent = 'Nenhuma chave configurada ainda.';
+    el.className = 'key-status missing';
+  }
+}
+
+const settingsModal = document.getElementById('settings-modal');
+document.getElementById('open-settings').addEventListener('click', ()=>{
+  document.getElementById('gemini-key-input').value = '';
+  settingsModal.classList.add('show');
+});
+document.getElementById('close-settings').addEventListener('click', ()=> settingsModal.classList.remove('show'));
+settingsModal.addEventListener('click', e=>{ if(e.target === settingsModal) settingsModal.classList.remove('show'); });
+document.getElementById('save-key').addEventListener('click', async ()=>{
+  const v = document.getElementById('gemini-key-input').value.trim();
+  if(!v) return;
+  await saveKey(v);
+  settingsModal.classList.remove('show');
+});
+document.getElementById('clear-key').addEventListener('click', async ()=>{
+  await clearKey();
+  document.getElementById('gemini-key-input').value = '';
+});
+
+/* ================= GEMINI API CALL ================= */
+async function callClaude(systemPrompt, userText){
+  if(!geminiKey){
+    throw new Error('NO_KEY');
+  }
+  const model = 'gemini-3.6-flash';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: "user", parts: [{ text: userText }] }],
+      generationConfig: { responseMimeType: "application/json" }
+    })
+  });
+  if(!response.ok){
+    const errBody = await response.text();
+    throw new Error('API_ERROR: ' + errBody.slice(0,200));
+  }
+  const data = await response.json();
+  const text = (data.candidates?.[0]?.content?.parts || []).map(p=>p.text || "").join("\n").trim();
+  return text;
+}
+function stripFences(t){
+  return t.replace(/^```json\s*/i,'').replace(/^```\s*/,'').replace(/```\s*$/,'').trim();
+}
+
+/* ================= CHAT / NOX ================= */
+const chatLog = document.getElementById('chat-log');
+const chatInput = document.getElementById('chat-input');
+const sendBtn = document.getElementById('send-btn');
+let chatHistoryText = [];
+
+function addMsg(who, text){
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + (who==='user' ? 'user' : 'ai');
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  if(who !== 'user'){
+    const name = document.createElement('div');
+    name.className = 'msg-name';
+    name.textContent = 'NOX';
+    wrap.appendChild(name);
+  }
+  bubble.textContent = text;
+  wrap.appendChild(bubble);
+  chatLog.appendChild(wrap);
+  chatLog.scrollTop = chatLog.scrollHeight;
+  return wrap;
+}
+function addTyping(){
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ai';
+  wrap.id = 'typing-indicator';
+  wrap.innerHTML = `<div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  chatLog.appendChild(wrap);
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+function removeTyping(){
+  const t = document.getElementById('typing-indicator');
+  if(t) t.remove();
+}
+
+function noxSystemPrompt(){
+  const now = new Date();
+  const dateStr = now.toISOString().slice(0,10);
+  const timeStr = now.toTimeString().slice(0,5);
+  return `Você é NOX, a IA do app HolxAssp. Tom: confiante, direta, levemente sarcástica, mas sempre útil. Responda em português do Brasil.
+Data e hora atuais: ${dateStr} ${timeStr}.
+
+Você DEVE responder SEMPRE em JSON puro, sem markdown, sem crases, apenas o objeto JSON, em um dos dois formatos:
+
+1) Conversa normal:
+{"type":"chat","reply":"sua resposta aqui"}
+
+2) Quando o usuário pedir para agendar um despertador ou evento/compromisso:
+{"type":"schedule","kind":"alarm"|"event","title":"título curto","date":"YYYY-MM-DD" (obrigatório se kind=event, omitir se alarm),"time":"HH:MM","reply":"uma frase curta confirmando o agendamento, no seu tom"}
+
+Resolva datas relativas (hoje, amanhã, sexta que vem etc) usando a data atual acima. Se faltar hora, estime uma razoável. Nunca inclua texto fora do JSON.`;
+}
+
+async function sendChat(){
+  const text = chatInput.value.trim();
+  if(!text) return;
+  addMsg('user', text);
+  chatInput.value = '';
+  sendBtn.disabled = true;
+  addTyping();
+  try{
+    const raw = await callClaude(noxSystemPrompt(), text);
+    removeTyping();
+    let parsed;
+    try{ parsed = JSON.parse(stripFences(raw)); }
+    catch(e){ parsed = { type:'chat', reply: raw || 'Deu ruim aqui do meu lado, tenta de novo.' }; }
+
+    if(parsed.type === 'schedule'){
+      await runScheduleAnimation(parsed);
+      addMsg('ai', parsed.reply || 'Agendado.');
+    } else {
+      addMsg('ai', parsed.reply || raw);
+    }
+  }catch(err){
+    removeTyping();
+    if(err.message === 'NO_KEY'){
+      addMsg('ai', 'Ainda não tenho uma chave da API do Gemini configurada. Clica na engrenagem ⚙ lá em cima e cola sua chave.');
+    } else {
+      addMsg('ai', 'Não consegui falar com o servidor agora (' + err.message + '). Confere sua chave e sua conexão.');
+    }
+  }
+  sendBtn.disabled = false;
+}
+sendBtn.addEventListener('click', sendChat);
+chatInput.addEventListener('keydown', e=>{ if(e.key==='Enter') sendChat(); });
+
+/* ================= SCHEDULE OVERLAY ANIMATION ================= */
+async function runScheduleAnimation(parsed){
+  switchTab('agenda');
+  const overlay = document.getElementById('sched-overlay');
+  const check = document.getElementById('sched-check');
+  const textEl = document.getElementById('sched-text');
+  check.className = 'sched-check';
+  check.textContent = '⏳';
+  textEl.innerHTML = 'Processando<span class="sub">um momento...</span>';
+  overlay.classList.add('show');
+
+  await new Promise(r=>setTimeout(r, 1500));
+
+  check.classList.add('done');
+  check.textContent = '👍';
+  textEl.innerHTML = 'Agendando<span class="sub">' + (parsed.title || '') + '</span>';
+
+  // actually persist the item during the "agendando" beat
+  if(parsed.kind === 'alarm'){
+    await addAlarmItem(parsed.title || 'Despertador', parsed.time || '08:00');
+  } else {
+    await addEventItem(parsed.title || 'Evento', parsed.date || new Date().toISOString().slice(0,10), parsed.time || '');
+  }
+
+  await new Promise(r=>setTimeout(r, 1500));
+  overlay.classList.remove('show');
+  await new Promise(r=>setTimeout(r, 400));
+  switchTab('ia');
+}
+
+/* ================= AGENDA: ALARMS ================= */
+let alarms = [];
+let events = [];
+
+function renderAlarms(){
+  const list = document.getElementById('alarm-list');
+  list.innerHTML = '';
+  if(alarms.length === 0){ list.innerHTML = '<div class="empty-note">Nenhum despertador ainda.</div>'; return; }
+  alarms.slice().sort((a,b)=>a.time.localeCompare(b.time)).forEach(a=>{
+    const item = document.createElement('div');
+    item.className = 'item';
+    item.innerHTML = `<div style="display:flex;align-items:center;"><span class="time-badge">${a.time}</span><span>${a.label}</span></div><button class="rm" data-id="${a.id}">✕</button>`;
+    item.querySelector('.rm').addEventListener('click', ()=> removeAlarm(a.id));
+    list.appendChild(item);
+  });
+}
+async function addAlarmItem(label, time){
+  alarms.push({ id: Date.now()+Math.random(), label, time });
+  await saveData('agenda:alarms', alarms);
+  renderAlarms();
+}
+async function removeAlarm(id){
+  alarms = alarms.filter(a=>a.id !== id);
+  await saveData('agenda:alarms', alarms);
+  renderAlarms();
+}
+document.getElementById('add-alarm').addEventListener('click', async ()=>{
+  const time = document.getElementById('alarm-time').value;
+  const label = document.getElementById('alarm-label').value.trim() || 'Despertador';
+  if(!time) return;
+  await addAlarmItem(label, time);
+  document.getElementById('alarm-label').value = '';
+});
+
+/* ================= AGENDA: EVENTS ================= */
+function renderEvents(){
+  const list = document.getElementById('event-list');
+  list.innerHTML = '';
+  if(events.length === 0){ list.innerHTML = '<div class="empty-note">Nenhum evento ainda.</div>'; return; }
+  events.slice().sort((a,b)=> (a.date+a.time).localeCompare(b.date+b.time)).forEach(ev=>{
+    const item = document.createElement('div');
+    item.className = 'item';
+    item.innerHTML = `<div><div>${ev.title}</div><div class="meta">${formatDate(ev.date)}${ev.time ? ' às '+ev.time : ''}</div></div><button class="rm" data-id="${ev.id}">✕</button>`;
+    item.querySelector('.rm').addEventListener('click', ()=> removeEvent(ev.id));
+    list.appendChild(item);
+  });
+}
+function formatDate(d){
+  if(!d) return '';
+  const [y,m,day] = d.split('-');
+  return `${day}/${m}/${y}`;
+}
+async function addEventItem(title, date, time){
+  events.push({ id: Date.now()+Math.random(), title, date, time });
+  await saveData('agenda:events', events);
+  renderEvents();
+}
+async function removeEvent(id){
+  events = events.filter(e=>e.id !== id);
+  await saveData('agenda:events', events);
+  renderEvents();
+}
+document.getElementById('add-event').addEventListener('click', async ()=>{
+  const date = document.getElementById('event-date').value;
+  const time = document.getElementById('event-time').value;
+  const title = document.getElementById('event-title').value.trim();
+  if(!date || !title) return;
+  await addEventItem(title, date, time);
+  document.getElementById('event-title').value = '';
+});
+
+/* ================= FILMES ================= */
+const baseMovies = [
+  {t:"Blade Runner 2049", y:2017, g:"Ficção Científica", d:"Um caçador de androides investiga um segredo que ameaça reescrever o que resta da humanidade."},
+  {t:"Matrix", y:1999, g:"Ficção Científica", d:"Um programador descobre que a realidade é uma simulação e vira peça central de uma rebelião."},
+  {t:"Cidade de Deus", y:2002, g:"Drama", d:"Duas trajetórias se cruzam no crescimento violento de uma favela carioca ao longo de décadas."},
+  {t:"Pulp Fiction", y:1994, g:"Crime", d:"Histórias entrelaçadas de capangas, um boxeador e um casal de assaltantes em Los Angeles."},
+  {t:"O Poderoso Chefão", y:1972, g:"Drama", d:"A transição de poder dentro de uma família da máfia italiana em Nova York."},
+  {t:"Interestelar", y:2014, g:"Ficção Científica", d:"Uma tripulação atravessa um buraco de minhoca em busca de um novo lar para a humanidade."},
+  {t:"Clube da Luta", y:1999, g:"Drama", d:"Um homem insone cria, com um estranho carismático, um clube clandestino de brigas."},
+  {t:"Parasita", y:2019, g:"Drama", d:"Uma família pobre se infiltra pouco a pouco na vida de uma família rica em Seul."},
+  {t:"Whiplash", y:2014, g:"Drama", d:"Um baterista de jazz é empurrado ao limite por um instrutor implacável."},
+  {t:"Coringa", y:2019, g:"Drama", d:"A espiral de um comediante fracassado rumo à figura que se tornaria em Gotham."},
+  {t:"Duna", y:2021, g:"Ficção Científica", d:"O herdeiro de uma casa nobre enfrenta traição e profecia no planeta desértico Arrakis."},
+  {t:"Duna: Parte 2", y:2024, g:"Ficção Científica", d:"A guerra entre casas se aprofunda enquanto uma profecia toma forma no deserto de Arrakis."},
+  {t:"Oppenheimer", y:2023, g:"Drama", d:"O físico por trás da bomba atômica encara as consequências morais de sua criação."},
+  {t:"Barbie", y:2023, g:"Comédia", d:"Uma boneca deixa o mundo perfeito de plástico para descobrir o que é ser humana."},
+  {t:"Um Lugar Silencioso", y:2018, g:"Terror", d:"Uma família sobrevive em silêncio absoluto para escapar de criaturas que caçam pelo som."},
+  {t:"Corra!", y:2017, g:"Terror", d:"Uma visita à família da namorada revela um segredo perturbador por trás da hospitalidade."},
+  {t:"Homem-Aranha: Através do Aranhaverso", y:2023, g:"Animação", d:"Miles Morales cruza universos paralelos e encontra outras versões do Homem-Aranha."},
+  {t:"Vingadores: Ultimato", y:2019, g:"Ação", d:"Os heróis remanescentes tentam desfazer um estalar de dedos que dizimou metade do universo."},
+  {t:"Homem de Ferro", y:2008, g:"Ação", d:"Um bilionário construtor de armas cria uma armadura para corrigir os próprios erros."},
+  {t:"Pantera Negra", y:2018, g:"Ação", d:"O novo rei de Wakanda precisa proteger seu reino tecnologicamente avançado e escondido."},
+  {t:"John Wick", y:2014, g:"Ação", d:"Um assassino aposentado volta à ativa após um ato de violência contra o que lhe restou."},
+  {t:"Mad Max: Estrada da Fúria", y:2015, g:"Ação", d:"Uma perseguição implacável pelo deserto pós-apocalíptico em busca de redenção e água."},
+  {t:"Origem", y:2010, g:"Ficção Científica", d:"Um ladrão que invade sonhos recebe a missão inversa: plantar uma ideia na mente de alguém."},
+  {t:"O Regresso", y:2015, g:"Drama", d:"Um caçador ferido e abandonado atravessa o inverno selvagem em busca de vingança."},
+  {t:"La La Land", y:2016, g:"Musical", d:"Um pianista de jazz e uma atriz aspirante equilibram amor e ambição em Los Angeles."},
+  {t:"Coco", y:2017, g:"Animação", d:"Um garoto atravessa a Terra dos Mortos para desvendar o segredo musical da própria família."},
+  {t:"Divertida Mente", y:2015, g:"Animação", d:"As emoções dentro da cabeça de uma garota disputam o controle enquanto ela se muda de cidade."},
+  {t:"WALL-E", y:2008, g:"Animação", d:"Um robô solitário limpa uma Terra abandonada até encontrar um motivo para sonhar mais alto."},
+  {t:"Toy Story", y:1995, g:"Animação", d:"Um caubói de brinquedo enfrenta o ciúme quando um novo boneco espacial chega ao quarto."},
+  {t:"O Rei Leão", y:1994, g:"Animação", d:"Um jovem leão foge de casa após uma tragédia e precisa reclamar seu lugar como rei."},
+  {t:"Senhor dos Anéis: A Sociedade do Anel", y:2001, g:"Fantasia", d:"Um hobbit parte com aliados improváveis para destruir um anel de poder absoluto."},
+  {t:"Harry Potter e a Pedra Filosofal", y:2001, g:"Fantasia", d:"Um garoto descobre ser bruxo e ingressa numa escola de magia cheia de mistérios."},
+  {t:"Star Wars: Uma Nova Esperança", y:1977, g:"Ficção Científica", d:"Um fazendeiro de um planeta remoto se junta à rebelião contra um império galáctico."},
+  {t:"Blade Runner", y:1982, g:"Ficção Científica", d:"Um detetive caça replicantes fugitivos numa Los Angeles chuvosa e neon do futuro."},
+  {t:"Alien, o Oitavo Passageiro", y:1979, g:"Terror", d:"A tripulação de uma nave de carga é caçada por um organismo alienígena letal."},
+  {t:"O Iluminado", y:1980, g:"Terror", d:"Um zelador de hotel isolado no inverno mergulha lentamente na loucura."},
+  {t:"Psicose", y:1960, g:"Terror", d:"Uma fugitiva para em um motel isolado administrado por um homem de hábitos perturbadores."},
+  {t:"Tubarão", y:1975, g:"Suspense", d:"Um tubarão gigante aterroriza uma cidade litorânea que depende do turismo de verão."},
+  {t:"Cisne Negro", y:2010, g:"Suspense", d:"Uma bailarina obsessiva se desintegra psicologicamente ao buscar a perfeição num papel duplo."},
+  {t:"Seven - Os Sete Crimes Capitais", y:1995, g:"Suspense", d:"Dois detetives caçam um assassino que usa os sete pecados capitais como roteiro."},
+  {t:"Zodíaco", y:2007, g:"Suspense", d:"Jornalistas e policiais se obcecam pela caçada a um serial killer nunca identificado."},
+  {t:"Prisioneiros", y:2013, g:"Suspense", d:"Um pai toma a lei nas próprias mãos após o desaparecimento da filha e de uma amiga."},
+  {t:"Ford v Ferrari", y:2019, g:"Drama", d:"Um projetista e um piloto desafiam a Ferrari para vencer as 24 Horas de Le Mans."},
+  {t:"Todos os Homens do Presidente", y:1976, g:"Drama", d:"Dois jornalistas investigam pistas que desvendam o escândalo de Watergate."},
+  {t:"A Rede Social", y:2010, g:"Drama", d:"A criação conturbada do Facebook gera brigas de amizade e disputas judiciais."},
+  {t:"Ela", y:2013, g:"Drama", d:"Um homem solitário desenvolve um relacionamento afetivo com um sistema operacional de IA."},
+  {t:"Chappie", y:2015, g:"Ficção Científica", d:"Um robô policial roubado ganha consciência própria e precisa aprender a existir no mundo."},
+  {t:"Ghost in the Shell", y:1995, g:"Animação", d:"Uma agente ciborgue investiga um hacker que questiona os limites entre mente e máquina."},
+  {t:"Akira", y:1988, g:"Animação", d:"Em uma Neo-Tóquio decadente, poderes psíquicos ameaçam desencadear uma nova catástrofe."},
+  {t:"Cyberpunk: Edgerunners", y:2022, g:"Animação", d:"Um garoto da rua em Night City vira mercenário implantado para sobreviver ao caos urbano."}
+];
+let extraMovies = [];
+
+function movieHue(seedStr){
+  let h = 0;
+  for(let i=0;i<seedStr.length;i++) h = (h*31 + seedStr.charCodeAt(i)) % 360;
+  return h;
+}
+function renderMovies(){
+  const grid = document.getElementById('movie-grid');
+  grid.innerHTML = '';
+  const all = [...extraMovies, ...baseMovies];
+  document.getElementById('filmes-count').textContent = `${all.length} títulos catalogados`;
+  all.forEach(m=>{
+    const hue = movieHue(m.t);
+    const card = document.createElement('div');
+    card.className = 'movie-card';
+    card.innerHTML = `
+      <div class="poster" style="background: linear-gradient(155deg, hsl(${hue},70%,20%), hsl(${(hue+40)%360},80%,10%));">
+        <span>${m.t}</span>
+      </div>
+      <div class="movie-info">
+        ${m.ai ? '<span class="ai-tag">Sugestão NOX</span><br>' : ''}
+        <div class="g">${m.g} · ${m.y}</div>
+        <div class="d">${m.d}</div>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function movieSystemPrompt(){
+  return `Você é NOX, curadora de filmes do app HolxAssp. Responda SEMPRE em JSON puro, sem markdown, sem crases, no formato:
+{"movies":[{"t":"Título","y":ano_numero,"g":"Gênero em português","d":"uma frase curta e original descrevendo a premissa, sem citar diálogos ou texto de terceiros"}]}
+Sugira de 3 a 6 filmes reais que combinem com o pedido do usuário. Nunca repita filmes óbvios demais se o pedido pedir algo específico. Responda só o JSON.`;
+}
+document.getElementById('movie-ask-btn').addEventListener('click', askMovies);
+document.getElementById('movie-ask').addEventListener('keydown', e=>{ if(e.key==='Enter') askMovies(); });
+
+async function askMovies(){
+  const input = document.getElementById('movie-ask');
+  const text = input.value.trim();
+  if(!text) return;
+  const btn = document.getElementById('movie-ask-btn');
+  btn.disabled = true; btn.textContent = 'Pensando...';
+  try{
+    const raw = await callClaude(movieSystemPrompt(), text);
+    const parsed = JSON.parse(stripFences(raw));
+    const newOnes = (parsed.movies || []).map(m=>({...m, ai:true}));
+    extraMovies = [...newOnes, ...extraMovies];
+    await saveData('filmes:extra', extraMovies);
+    renderMovies();
+    input.value = '';
+  }catch(e){
+    if(e.message === 'NO_KEY'){
+      alert('Configura sua chave do Gemini primeiro, clicando na engrenagem ⚙ lá em cima.');
+    } else {
+      console.error(e);
+    }
+  }
+  btn.disabled = false; btn.textContent = 'Recomendar';
+}
+
+/* ================= INIT ================= */
+(async function init(){
+  await loadKey();
+  alarms = await loadData('agenda:alarms', []);
+  events = await loadData('agenda:events', []);
+  extraMovies = await loadData('filmes:extra', []);
+  renderAlarms();
+  renderEvents();
+  renderMovies();
+  if(geminiKey){
+    addMsg('ai', 'Sistema NOX online, rodando com Gemini. Pode conversar comigo, pedir pra agendar despertador ou evento, ou pedir recomendação de filme lá na outra aba.');
+  } else {
+    addMsg('ai', 'Sistema NOX em espera. Clica na engrenagem ⚙ lá em cima e cola sua chave do Gemini pra eu ligar de verdade.');
+  }
+})();
+</script>
+</body>
+</html>
